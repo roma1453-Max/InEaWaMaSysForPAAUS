@@ -2,7 +2,7 @@ package com.roma1453.ineawamasysforpaaus.serviceimpl;
 
 import com.roma1453.ineawamasysforpaaus.common.exception.CustomException;
 import com.roma1453.ineawamasysforpaaus.common.result.ResultCode;
-import com.roma1453.ineawamasysforpaaus.controller.UserController;
+import com.roma1453.ineawamasysforpaaus.dto.req.ChangePasswordReq;
 import com.roma1453.ineawamasysforpaaus.entity.SysUser;
 import com.roma1453.ineawamasysforpaaus.repository.SysUserRepository;
 import com.roma1453.ineawamasysforpaaus.serviceface.UserService;
@@ -11,7 +11,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -44,11 +43,17 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void changePassword(UserController.ChangePasswordReq req) {
+    public void changePassword(ChangePasswordReq req) {
         SysUser user = getById(req.getUserId());
+
         if (!user.getPassword().equals(req.getOldPassword())) {
             throw new CustomException(ResultCode.OPERATION_FAILED, "原密码错误");
         }
+
+        if (req.getOldPassword().equals(req.getNewPassword())) {
+            throw new CustomException(ResultCode.OPERATION_FAILED, "新密码不能与原密码相同");
+        }
+
         user.setPassword(req.getNewPassword());
         sysUserRepository.save(user);
     }

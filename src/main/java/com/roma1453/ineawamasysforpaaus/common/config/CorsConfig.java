@@ -1,20 +1,29 @@
 package com.roma1453.ineawamasysforpaaus.common.config;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Configuration
 @RequiredArgsConstructor
+@ConfigurationProperties(prefix = "cors")
 public class CorsConfig implements WebMvcConfigurer {
 
-    @Value("http://localhost:5173" + "http://localhost:8085")
-    private List<String> allowedOrigins;
+    /**
+     * 允许跨域的前端地址，绑定 application-dev.yml 中的 cors.allowed-origins
+     */
+    private List<String> allowedOrigins = new ArrayList<>();
+
+    public void setAllowedOrigins(List<String> allowedOrigins) {
+
+        this.allowedOrigins = allowedOrigins;
+    }
 
     private final JwtInterceptor jwtInterceptor;
 

@@ -2,8 +2,10 @@ package com.roma1453.ineawamasysforpaaus.controller;
 
 import com.roma1453.ineawamasysforpaaus.common.result.Result;
 import com.roma1453.ineawamasysforpaaus.common.utils.JwtUtils;
+import com.roma1453.ineawamasysforpaaus.dto.req.ChangePasswordReq;
 import com.roma1453.ineawamasysforpaaus.entity.SysUser;
 import com.roma1453.ineawamasysforpaaus.serviceface.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -51,18 +53,27 @@ public class UserController {
      * 获取当前登录用户信息
      */
     @GetMapping("/me")
-    public Result<SysUser> me(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        String token = authorization != null && authorization.startsWith("Bearer ")
-                ? authorization.substring(7) : null;
+    public Result<SysUser> me(HttpServletRequest request) {
+        // 从请求头提取 Token 并解析 userId
+        String token = jwtUtils.getTokenFromRequest(request);
         Long userId = jwtUtils.getUserId(token);
-        return Result.success(userService.getById(userId));
+        SysUser user = userService.getById(userId);
+        // 抹去密码，防止泄露
+        user.setPassword(null);
+        return Result.success(user);
     }
 
     /**
      * 修改密码
      */
-    @PutMapping("/password")
-    public Result<Void> changePassword(@RequestBody @Valid ChangePasswordReq req) {
+    @PutMapping("/me/password")
+    public Result<Void> changeMyPassword(@RequestBody @Valid ChangePasswordReq req,
+                                         HttpServletRequest request) {
+        String token = jwtUtils.getTokenFromRequest(request);
+        Long userId = jwtUtils.getUserId(token);
+
+        // 防止有人恶意传别人的 userId，强制使用当前登录人 ID
+        req.setUserId(userId);
         userService.changePassword(req);
         return Result.success();
     }
@@ -110,14 +121,4 @@ public class UserController {
         private String password;
     }
 
-    @lombok.Data
-    public static class ChangePasswordReq {
-        @jakarta.validation.constraints.NotNull(message = "用户ID不能为空")
-        private Long userId;
-        @jakarta.validation.constraints.NotBlank(message = "旧密码不能为空")
-        private String oldPassword;
-        @jakarta.validation.constraints.NotBlank(message = "新密码不能为空")
-        @jakarta.validation.constraints.Size(min = 6, message = "新密码长度至少6位")
-        private String newPassword;
-    }
 }
